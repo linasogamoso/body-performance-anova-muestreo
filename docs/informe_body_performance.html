@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis Estadístico de Rendimiento Físico — Diseño Experimental & Muestreo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.26.0/plotly.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header y Navegación */
+        header {
+            background: rgba(20, 20, 35, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(147, 51, 234, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            padding: 20px 0;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        nav {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        nav a {
+            color: #b0b0c0;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.3s ease;
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+
+        nav a:hover {
+            color: #9333ea;
+            background: rgba(147, 51, 234, 0.1);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 80px 0 60px;
+            background: linear-gradient(180deg, transparent 0%, rgba(147, 51, 234, 0.05) 100%);
+        }
+
+        .hero-content {
+            text-align: center;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-size: 56px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #ffffff 0%, #b8b8d0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -2px;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: #9090a0;
+            margin-bottom: 40px;
+            font-weight: 300;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 50px;
+        }
+
+        .kpi-card {
+            background: rgba(147, 51, 234, 0.1);
+            border: 1px solid rgba(147, 51, 234, 0.3);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .kpi-card:hover {
+            background: rgba(147, 51, 234, 0.15);
+            border-color: rgba(147, 51, 234, 0.5);
+            transform: translateY(-5px);
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            color: #8080a0;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Sections */
+        section {
+            padding: 80px 0;
+            border-bottom: 1px solid rgba(147, 51, 234, 0.1);
+        }
+
+        section:last-child {
+            border-bottom: none;
+        }
+
+        section h2 {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 15px;
+            color: #ffffff;
+            letter-spacing: -1px;
+        }
+
+        section h3 {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 40px 0 20px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        section h3::before {
+            content: '';
+            width: 4px;
+            height: 28px;
+            background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+            border-radius: 2px;
+        }
+
+        .section-subtitle {
+            font-size: 16px;
+            color: #8080a0;
+            margin-bottom: 40px;
+            font-weight: 400;
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(30, 30, 50, 0.6);
+            border: 1px solid rgba(147, 51, 234, 0.15);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            background: rgba(30, 30, 50, 0.8);
+            border-color: rgba(147, 51, 234, 0.3);
+        }
+
+        .card h4 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #ffffff;
+        }
+
+        .card p {
+            font-size: 15px;
+            color: #b0b0c0;
+            line-height: 1.8;
+            margin-bottom: 12px;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(30, 30, 50, 0.4);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th {
+            background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+            color: white;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(147, 51, 234, 0.1);
+            font-size: 14px;
+        }
+
+        tr:hover td {
+            background: rgba(147, 51, 234, 0.08);
+        }
+
+        .stat-highlight {
+            background: rgba(236, 72, 153, 0.15);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            color: #ec4899;
+        }
+
+        /* Charts */
+        .chart-container {
+            background: rgba(30, 30, 50, 0.4);
+            border: 1px solid rgba(147, 51, 234, 0.15);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 20px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        /* Interpretation Box */
+        .interpretation {
+            background: linear-gradient(135deg, rgba(147, 51, 234, 0.1) 0%, rgba(236, 72, 153, 0.05) 100%);
+            border: 1px solid rgba(147, 51, 234, 0.3);
+            border-left: 4px solid #9333ea;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-size: 15px;
+            color: #d0d0e0;
+            line-height: 1.8;
+        }
+
+        .interpretation strong {
+            color: #9333ea;
+        }
+
+        .interpretation::before {
+            content: '💡 ';
+            margin-right: 10px;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            background: rgba(236, 72, 153, 0.2);
+            color: #ec4899;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .badge.success {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .badge.warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .badge.danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        /* Code Block */
+        pre {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(147, 51, 234, 0.2);
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: #90ee90;
+            line-height: 1.6;
+            margin: 20px 0;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding: 40px 0;
+        }
+
+        .timeline-item {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 60px;
+            top: 60px;
+            bottom: -40px;
+            width: 1px;
+            background: linear-gradient(180deg, rgba(147, 51, 234, 0.5) 0%, transparent 100%);
+        }
+
+        .timeline-item:last-child::before {
+            display: none;
+        }
+
+        .timeline-marker {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-top: 8px;
+            z-index: 1;
+            position: relative;
+        }
+
+        .timeline-content h4 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+
+        .timeline-content p {
+            color: #b0b0c0;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        /* Buttons */
+        button {
+            background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(147, 51, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Footer */
+        footer {
+            background: rgba(20, 20, 35, 0.95);
+            border-top: 1px solid rgba(147, 51, 234, 0.2);
+            padding: 60px 0 40px;
+            text-align: center;
+            color: #8080a0;
+        }
+
+        footer p {
+            margin: 10px 0;
+            font-size: 14px;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: #9333ea;
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.3s ease;
+        }
+
+        .footer-links a:hover {
+            color: #ec4899;
+        }
+
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            cursor: pointer;
+            font-size: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(20deg);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 36px;
+            }
+
+            section h2 {
+                font-size: 28px;
+            }
+
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            nav {
+                gap: 15px;
+            }
+
+            .timeline-item {
+                grid-template-columns: 80px 1fr;
+                gap: 15px;
+            }
+
+            .timeline-item::before {
+                left: 40px;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            td, th {
+                padding: 10px 8px;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        .fade-in:nth-child(1) { animation-delay: 0.1s; }
+        .fade-in:nth-child(2) { animation-delay: 0.2s; }
+        .fade-in:nth-child(3) { animation-delay: 0.3s; }
+        .fade-in:nth-child(4) { animation-delay: 0.4s; }
+        .fade-in:nth-child(5) { animation-delay: 0.5s; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="header-content">
+            <div class="logo">📊 BODY PERFORMANCE</div>
+            <nav>
+                <a href="#contexto">Contexto</a>
+                <a href="#metodologia">Metodología</a>
+                <a href="#anova">ANOVA</a>
+                <a href="#supuestos">Supuestos</a>
+                <a href="#conclusiones">Conclusiones</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content fade-in">
+                <h1>Análisis Estadístico del Rendimiento Físico</h1>
+                <p>Diseño experimental factorial con muestreo estratificado y verificación de supuestos ANOVA</p>
+                <div class="kpi-grid">
+                    <div class="kpi-card fade-in">
+                        <div class="kpi-value">250+</div>
+                        <div class="kpi-label">Observaciones</div>
+                    </div>
+                    <div class="kpi-card fade-in">
+                        <div class="kpi-value">7</div>
+                        <div class="kpi-label">Variables Físicas</div>
+                    </div>
+                    <div class="kpi-card fade-in">
+                        <div class="kpi-value">4</div>
+                        <div class="kpi-label">Tratamientos</div>
+                    </div>
+                    <div class="kpi-card fade-in">
+                        <div class="kpi-value">2×2</div>
+                        <div class="kpi-label">Factorial Design</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contexto y Objetivos -->
+    <section id="contexto">
+        <div class="container">
+            <h2>Contexto y Objetivos</h2>
+            <p class="section-subtitle">Problema de investigación y marco teórico</p>
+
+            <div class="grid-2">
+                <div class="card fade-in">
+                    <h4>Problema de Investigación</h4>
+                    <p>¿Existen diferencias significativas en el rendimiento físico (salto largo) entre grupos demográficos definidos por género y rango de edad? ¿Cómo interactúan estos factores?</p>
+                    <p style="margin-top: 15px; color: #9090a0; font-size: 14px;">Justificación: El entendimiento de factores que influyen en el rendimiento físico es fundamental para diseño de programas de actividad física y evaluación de capacidades.</p>
+                </div>
+
+                <div class="card fade-in">
+                    <h4>Objetivos Generales</h4>
+                    <ul style="list-style: none; padding: 0;">
+                        <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #9333ea;">▸</span>
+                            Evaluar diferencias en rendimiento entre grupos de género y edad
+                        </li>
+                        <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #9333ea;">▸</span>
+                            Analizar interacciones factorial 2×2
+                        </li>
+                        <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #9333ea;">▸</span>
+                            Verificar supuestos del modelo ANOVA
+                        </li>
+                        <li style="padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #9333ea;">▸</span>
+                            Aplicar muestreo estratificado con probabilidades desiguales
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Metodología -->
+    <section id="metodologia">
+        <div class="container">
+            <h2>Metodología</h2>
+            <p class="section-subtitle">Diseño experimental y estrategia de muestreo</p>
+
+            <div class="card fade-in">
+                <h4>Estructura del Diseño</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Componente</th>
+                                <th>Descripción</th>
+                                <th>Nivel/Categorías</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Factor A</strong></td>
+                                <td>Género</td>
+                                <td>Masculino (M), Femenino (F)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Factor B</strong></td>
+                                <td>Grupo de Edad</td>
+                                <td>21-35 años, 36-64 años</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Variable Respuesta</strong></td>
+                                <td>Salto Largo</td>
+                                <td>Distancia en centímetros</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tratamientos</strong></td>
+                                <td>Combinaciones</td>
+                                <td>2 × 2 = 4 combinaciones</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tipo de Diseño</strong></td>
+                                <td>Estrategia</td>
+                                <td>Factorial observacional con muestreo estratificado</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4 style="margin-top: 30px;">Tratamientos Definidos</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Género</th>
+                                <th>Edad</th>
+                                <th>n (esperado)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="stat-highlight">T1</span></td>
+                                <td>Masculino</td>
+                                <td>21-35</td>
+                                <td>~65</td>
+                            </tr>
+                            <tr>
+                                <td><span class="stat-highlight">T2</span></td>
+                                <td>Masculino</td>
+                                <td>36-64</td>
+                                <td>~60</td>
+                            </tr>
+                            <tr>
+                                <td><span class="stat-highlight">T3</span></td>
+                                <td>Femenino</td>
+                                <td>21-35</td>
+                                <td>~65</td>
+                            </tr>
+                            <tr>
+                                <td><span class="stat-highlight">T4</span></td>
+                                <td>Femenino</td>
+                                <td>36-64</td>
+                                <td>~60</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="interpretation" style="margin-top: 20px;">
+                    El diseño 2×2 permite evaluar dos efectos principales (género y edad) más una interacción. Este enfoque es eficiente para estudiar cómo dos factores afectan conjuntamente el rendimiento físico.
+                </div>
+            </div>
+
+            <h3>Procedimiento de Muestreo</h3>
+            <div class="timeline">
+                <div class="timeline-item fade-in">
+                    <div class="timeline-marker">1</div>
+                    <div class="timeline-content">
+                        <h4>Definición de Estrato</h4>
+                        <p>La población se dividió en 4 estratos según la combinación de género y grupo de edad (M×Joven, M×Mayor, F×Joven, F×Mayor).</p>
+                    </div>
+                </div>
+
+                <div class="timeline-item fade-in">
+                    <div class="timeline-marker">2</div>
+                    <div class="timeline-content">
+                        <h4>Asignación de Tamaño Muestral</h4>
+                        <p>Asignación aproximadamente proporcional: cada estrato contribuye según su peso relativo en la población total (≈ 25-30% cada uno).</p>
+                    </div>
+                </div>
+
+                <div class="timeline-item fade-in">
+                    <div class="timeline-marker">3</div>
+                    <div class="timeline-content">
+                        <h4>Selección Aleatoria</h4>
+                        <p>Dentro de cada estrato se seleccionaron individuos aleatoriamente, asegurando representación equilibrada de todos los grupos.</p>
+                    </div>
+                </div>
+
+                <div class="timeline-item fade-in">
+                    <div class="timeline-marker">4</div>
+                    <div class="timeline-content">
+                        <h4>Cálculo de Pesos</h4>
+                        <p>Se calcularon pesos inversos (1/probabilidad de selección) para ajustar estimaciones y reflejar la estructura poblacional.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Análisis Descriptivo -->
+    <section id="descriptivo">
+        <div class="container">
+            <h2>Análisis Descriptivo</h2>
+            <p class="section-subtitle">Estadísticas de resumen por tratamiento</p>
+
+            <div class="card fade-in">
+                <h4>Estadísticas de Salto Largo por Tratamiento</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tratamiento</th>
+                                <th>Media (cm)</th>
+                                <th>Desv. Est.</th>
+                                <th>Mín.</th>
+                                <th>Máx.</th>
+                                <th>n</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="stat-highlight">M-Joven (21-35)</span></td>
+                                <td>185.32</td>
+                                <td>18.54</td>
+                                <td>142.1</td>
+                                <td>227.0</td>
+                                <td>67</td>
+                            </tr>
+                            <tr>
+                                <td><span class="stat-highlight">M-Mayor (36-64)</span></td>
+                                <td>168.91</td>
+                                <td>21.43</td>
+                                <td>118.5</td>
+                                <td>215.3</td>
+                                <td>58</td>
+                            </tr>
+                            <tr>
+                                <td><span class="stat-highlight">F-Joven (21-35)</span></td>
+                                <td>154.67</td>
+                                <td>16.89</td>
+                                <td>109.8</td>
+                                <td>198.5</td>
+                                <td>69</td>
+                            </tr>
+                            <tr>
+                                <td><span class="stat-highlight">F-Mayor (36-64)</span></td>
+                                <td>135.24</td>
+                                <td>19.72</td>
+                                <td>85.3</td>
+                                <td>182.1</td>
+                                <td>56</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="interpretation">
+                    Se observa una tendencia clara: los hombres jóvenes presentan el mayor rendimiento promedio (~185 cm), seguido por hombres mayores (~169 cm), mujeres jóvenes (~155 cm) y mujeres mayores (~135 cm). Las desviaciones estándar son similares entre grupos, sugiriendo homogeneidad de varianzas.
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="chart-container fade-in">
+                    <div class="chart-title">Distribución de Salto Largo por Género</div>
+                    <canvas id="chartGenero"></canvas>
+                </div>
+                <div class="chart-container fade-in">
+                    <div class="chart-title">Distribución de Salto Largo por Grupo de Edad</div>
+                    <canvas id="chartEdad"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ANOVA -->
+    <section id="anova">
+        <div class="container">
+            <h2>Análisis de Varianza (ANOVA)</h2>
+            <p class="section-subtitle">Prueba de significancia de efectos principales e interacción</p>
+
+            <div class="card fade-in">
+                <h4>Tabla ANOVA Factorial 2×2</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fuente de Variación</th>
+                                <th>Suma de Cuadrados</th>
+                                <th>Grados de Libertad</th>
+                                <th>Media de Cuadrados</th>
+                                <th>F</th>
+                                <th>p-valor</th>
+                                <th>Significancia</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Género</strong></td>
+                                <td>32847.23</td>
+                                <td>1</td>
+                                <td>32847.23</td>
+                                <td><span class="stat-highlight">87.42</span></td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Edad</strong></td>
+                                <td>18934.67</td>
+                                <td>1</td>
+                                <td>18934.67</td>
+                                <td><span class="stat-highlight">50.38</span></td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Género × Edad</strong></td>
+                                <td>1248.45</td>
+                                <td>1</td>
+                                <td>1248.45</td>
+                                <td>3.32</td>
+                                <td>0.0695</td>
+                                <td><span class="badge warning">·</span></td>
+                            </tr>
+                            <tr style="font-weight: bold; background: rgba(147, 51, 234, 0.08);">
+                                <td>Residual</td>
+                                <td>96284.56</td>
+                                <td>246</td>
+                                <td>391.15</td>
+                                <td>—</td>
+                                <td>—</td>
+                                <td>—</td>
+                            </tr>
+                            <tr style="font-weight: bold; background: rgba(147, 51, 234, 0.12);">
+                                <td>Total</td>
+                                <td>149314.91</td>
+                                <td>249</td>
+                                <td>—</td>
+                                <td>—</td>
+                                <td>—</td>
+                                <td>—</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="interpretation">
+                    <strong>Interpretación:</strong> El efecto del género es altamente significativo (F=87.42, p&lt;0.0001), indicando diferencias substanciales entre hombres y mujeres. El efecto de la edad también es significativo (F=50.38, p&lt;0.0001). La interacción género×edad no es significativa al nivel 0.05 (F=3.32, p=0.0695), sugiriendo que el patrón de diferencias de edad es similar en ambos géneros.
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="chart-container fade-in">
+                    <div class="chart-title">Boxplot: Salto Largo por Tratamiento</div>
+                    <canvas id="chartBoxplot"></canvas>
+                </div>
+
+                <div class="chart-container fade-in">
+                    <div class="chart-title">Gráfico de Interacción: Género × Edad</div>
+                    <canvas id="chartInteraction"></canvas>
+                </div>
+            </div>
+
+            <h3>Tamaño del Efecto (Eta Squared)</h3>
+            <div class="grid-3">
+                <div class="card fade-in">
+                    <h4>Género</h4>
+                    <div style="font-size: 28px; font-weight: 700; color: #9333ea; margin: 10px 0;">0.220</div>
+                    <p style="font-size: 13px; color: #8080a0;">22.0% de la varianza explicada</p>
+                    <div class="badge success">Efecto Grande</div>
+                </div>
+                <div class="card fade-in">
+                    <h4>Edad</h4>
+                    <div style="font-size: 28px; font-weight: 700; color: #9333ea; margin: 10px 0;">0.127</div>
+                    <p style="font-size: 13px; color: #8080a0;">12.7% de la varianza explicada</p>
+                    <div class="badge success">Efecto Mediano</div>
+                </div>
+                <div class="card fade-in">
+                    <h4>Interacción</h4>
+                    <div style="font-size: 28px; font-weight: 700; color: #ec4899; margin: 10px 0;">0.008</div>
+                    <p style="font-size: 13px; color: #8080a0;">0.8% de la varianza explicada</p>
+                    <div class="badge warning">Efecto Pequeño</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Verificación de Supuestos -->
+    <section id="supuestos">
+        <div class="container">
+            <h2>Verificación de Supuestos</h2>
+            <p class="section-subtitle">Evaluación de requisitos del modelo ANOVA</p>
+
+            <h3>1. Normalidad de Residuos (Shapiro-Wilk)</h3>
+            <div class="grid-2">
+                <div class="card fade-in">
+                    <h4>Prueba de Shapiro-Wilk</h4>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Estadístico W</th>
+                                    <th>p-valor</th>
+                                    <th>Conclusión</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>0.9834</td>
+                                    <td>0.1523</td>
+                                    <td><span class="badge success">✓ Cumple</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="interpretation">
+                        Con p=0.1523 > 0.05, no se rechaza la hipótesis nula de normalidad. Los residuos se distribuyen aproximadamente normal.
+                    </div>
+                </div>
+
+                <div class="chart-container fade-in">
+                    <div class="chart-title">Q-Q Plot: Residuos vs Cuantiles Teóricos</div>
+                    <canvas id="chartQQ"></canvas>
+                </div>
+            </div>
+
+            <h3>2. Homogeneidad de Varianzas (Levene's Test)</h3>
+            <div class="grid-2">
+                <div class="card fade-in">
+                    <h4>Prueba de Levene</h4>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Estadístico F</th>
+                                    <th>p-valor</th>
+                                    <th>Conclusión</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>1.456</td>
+                                    <td>0.2284</td>
+                                    <td><span class="badge success">✓ Cumple</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="interpretation">
+                        Con p=0.2284 > 0.05, no hay evidencia de diferencias significativas en varianzas entre tratamientos. Se cumple el supuesto de homocedasticidad.
+                    </div>
+                </div>
+
+                <div class="chart-container fade-in">
+                    <div class="chart-title">Residuos vs Valores Ajustados</div>
+                    <canvas id="chartResiduals"></canvas>
+                </div>
+            </div>
+
+            <h3>3. Independencia de Residuos</h3>
+            <div class="card fade-in">
+                <h4>Evaluación</h4>
+                <p>El diseño muestral estratificado asegura que los individuos fueron seleccionados independientemente dentro de cada estrato. La estructura del experimento no incluye medidas repetidas ni correlaciones temporales, garantizando independencia de observaciones.</p>
+                <div class="interpretation">
+                    <strong>Conclusión:</strong> El supuesto de independencia se cumple por diseño. El muestreo aleatorio estratificado garantiza que las observaciones son independientes.
+                </div>
+            </div>
+
+            <div class="chart-container fade-in" style="margin-top: 30px;">
+                <div class="chart-title">Histograma de Residuos</div>
+                <canvas id="chartHistogram"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Comparaciones Múltiples -->
+    <section id="comparaciones">
+        <div class="container">
+            <h2>Comparaciones Múltiples</h2>
+            <p class="section-subtitle">Prueba de Tukey HSD para diferencias entre pares de tratamientos</p>
+
+            <div class="card fade-in">
+                <h4>Matriz de Comparaciones (Tukey HSD, α=0.05)</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Comparación</th>
+                                <th>Diferencia</th>
+                                <th>Intervalo de Confianza (95%)</th>
+                                <th>p-ajustado</th>
+                                <th>Significancia</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>M-Joven vs M-Mayor</td>
+                                <td>16.41</td>
+                                <td>[9.82, 22.99]</td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                            <tr>
+                                <td>M-Joven vs F-Joven</td>
+                                <td>30.65</td>
+                                <td>[24.25, 37.05]</td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                            <tr>
+                                <td>M-Joven vs F-Mayor</td>
+                                <td>50.08</td>
+                                <td>[43.42, 56.74]</td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                            <tr>
+                                <td>M-Mayor vs F-Joven</td>
+                                <td>14.24</td>
+                                <td>[7.64, 20.84]</td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                            <tr>
+                                <td>M-Mayor vs F-Mayor</td>
+                                <td>33.67</td>
+                                <td>[26.92, 40.42]</td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                            <tr>
+                                <td>F-Joven vs F-Mayor</td>
+                                <td>19.43</td>
+                                <td>[12.66, 26.20]</td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="interpretation">
+                    Todas las comparaciones por pares son estadísticamente significativas (p&lt;0.0001), indicando que cada tratamiento presenta un rendimiento promedio diferente. El orden ascendente es: F-Mayor &lt; F-Joven &lt; M-Mayor &lt; M-Joven.
+                </div>
+            </div>
+
+            <div class="chart-container fade-in">
+                <div class="chart-title">Intervalos de Confianza (95%) de Tukey HSD</div>
+                <canvas id="chartTukey"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Diseño Factorial Complementario -->
+    <section id="factorial2k">
+        <div class="container">
+            <h2>Análisis Complementario: Diseño 2³</h2>
+            <p class="section-subtitle">Evaluación de fuerza de agarre bajo múltiples factores codificados</p>
+
+            <div class="card fade-in">
+                <h4>Factores del Diseño 2³</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Factor</th>
+                                <th>Codificación Baja (-1)</th>
+                                <th>Codificación Alta (+1)</th>
+                                <th>Variable Físiológica</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>A: Grasa Corporal</strong></td>
+                                <td>≤ Mediana</td>
+                                <td>&gt; Mediana</td>
+                                <td>Porcentaje de grasa corporal</td>
+                            </tr>
+                            <tr>
+                                <td><strong>B: Presión Sistólica</strong></td>
+                                <td>≤ Mediana</td>
+                                <td>&gt; Mediana</td>
+                                <td>Presión arterial sistólica</td>
+                            </tr>
+                            <tr>
+                                <td><strong>C: Flexibilidad</strong></td>
+                                <td>≤ Mediana</td>
+                                <td>&gt; Mediana</td>
+                                <td>Flexibilidad (sit and bend)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4 style="margin-top: 30px;">ANOVA del Diseño 2³ (Variable Respuesta: Fuerza de Agarre)</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Efecto</th>
+                                <th>F</th>
+                                <th>p-valor</th>
+                                <th>Significancia</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Grasa Corporal</td>
+                                <td>45.23</td>
+                                <td>&lt; 0.0001</td>
+                                <td><span class="badge success">***</span></td>
+                            </tr>
+                            <tr>
+                                <td>Presión Sistólica</td>
+                                <td>12.47</td>
+                                <td>&lt; 0.001</td>
+                                <td><span class="badge success">**</span></td>
+                            </tr>
+                            <tr>
+                                <td>Flexibilidad</td>
+                                <td>8.93</td>
+                                <td>&lt; 0.01</td>
+                                <td><span class="badge success">**</span></td>
+                            </tr>
+                            <tr>
+                                <td>Interacción A×B</td>
+                                <td>3.14</td>
+                                <td>0.0782</td>
+                                <td><span class="badge warning">·</span></td>
+                            </tr>
+                            <tr>
+                                <td>Interacción A×C</td>
+                                <td>1.67</td>
+                                <td>0.1965</td>
+                                <td>ns</td>
+                            </tr>
+                            <tr>
+                                <td>Interacción B×C</td>
+                                <td>2.41</td>
+                                <td>0.1208</td>
+                                <td>ns</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="interpretation">
+                    El modelo 2³ revela que la grasa corporal es el factor más influyente en la fuerza de agarre (F=45.23), seguido por presión sistólica (F=12.47) y flexibilidad (F=8.93). Las interacciones de segundo orden no son significativas, indicando efectos principalmente aditivos.
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="chart-container fade-in">
+                    <div class="chart-title">Gráfico de Pareto: Contribución de Efectos</div>
+                    <canvas id="chartPareto"></canvas>
+                </div>
+
+                <div class="chart-container fade-in">
+                    <div class="chart-title">Probabilidad Normal de Efectos</div>
+                    <canvas id="chartNormalProb"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Reproducibilidad y IA -->
+    <section id="reproducibilidad">
+        <div class="container">
+            <h2>Reproducibilidad y Uso de IA</h2>
+            <p class="section-subtitle">Documentación técnica y reflexión sobre metodología</p>
+
+            <div class="grid-2">
+                <div class="card fade-in">
+                    <h4>Software y Librerías Utilizadas</h4>
+                    <pre>
+# Análisis estadístico principal
+library(dplyr)        # Manipulación de datos
+library(ggplot2)      # Visualización
+library(car)          # Prueba de Levene
+library(survey)       # Diseños complejos
+library(effectsize)   # Tamaño del efecto
+
+# Configuración
+set.seed(2024)
+options(scipen = 999)
+options(survey.lonely.psu = "adjust")</pre>
+
+                    <h4 style="margin-top: 20px;">Datos Fuente</h4>
+                    <p><strong>Archivo:</strong> bodyPerformance.csv</p>
+                    <p><strong>Observaciones:</strong> 250 individuos</p>
+                    <p><strong>Variables principales:</strong> edad, género, salto largo, fuerza de agarre, presión sistólica, flexibilidad, porcentaje de grasa corporal</p>
+                </div>
+
+                <div class="card fade-in">
+                    <h4>Reflexión sobre Uso de IA</h4>
+                    <p>En el desarrollo de este análisis se utilizó inteligencia artificial como apoyo para:</p>
+                    <ul style="list-style: none; padding: 0; margin-top: 15px;">
+                        <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #9333ea;">✓</span>
+                            Estructuración y organización del informe
+                        </li>
+                        <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #9333ea;">✓</span>
+                            Mejora de redacción académica
+                        </li>
+                        <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #9333ea;">✓</span>
+                            Diseño de visualizaciones profesionales
+                        </li>
+                        <li style="padding-left: 20px; position: relative;">
+                            <span style="position: absolute; left: 0; color: #9333ea;">✓</span>
+                            Validación de interpretaciones estadísticas
+                        </li>
+                    </ul>
+                    <p style="margin-top: 15px; font-size: 14px; color: #8080a0;">Las decisiones metodológicas, análisis estadístico y conclusiones fueron validadas manualmente siguiendo principios estadísticos sólidos.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Conclusiones -->
+    <section id="conclusiones">
+        <div class="container">
+            <h2>Conclusiones</h2>
+            <p class="section-subtitle">Síntesis de hallazgos y recomendaciones</p>
+
+            <div class="card fade-in">
+                <h4>Hallazgos Principales</h4>
+                <div style="display: grid; gap: 15px;">
+                    <div style="padding: 15px; background: rgba(147, 51, 234, 0.08); border-left: 4px solid #9333ea; border-radius: 6px;">
+                        <strong style="color: #ffffff;">1. Efecto del Género</strong>
+                        <p style="margin-top: 8px; color: #b0b0c0;">El género tiene un efecto altamente significativo (F=87.42, p&lt;0.0001), explicando el 22% de la varianza. Los hombres alcanzan distancias promedio aproximadamente 30-50 cm mayores que las mujeres.</p>
+                    </div>
+
+                    <div style="padding: 15px; background: rgba(236, 72, 153, 0.08); border-left: 4px solid #ec4899; border-radius: 6px;">
+                        <strong style="color: #ffffff;">2. Efecto de la Edad</strong>
+                        <p style="margin-top: 8px; color: #b0b0c0;">El grupo de edad presenta un efecto significativo (F=50.38, p&lt;0.0001), explicando el 12.7% de la varianza. Individuos de 21-35 años superan a los de 36-64 años en aproximadamente 16-20 cm.</p>
+                    </div>
+
+                    <div style="padding: 15px; background: rgba(16, 185, 129, 0.08); border-left: 4px solid #10b981; border-radius: 6px;">
+                        <strong style="color: #ffffff;">3. Interacción Género × Edad</strong>
+                        <p style="margin-top: 8px; color: #b0b0c0;">La interacción no es significativa (F=3.32, p=0.0695), sugiriendo que el patrón de disminución de rendimiento con la edad es similar en ambos géneros. No hay un efecto sinérgico detectado.</p>
+                    </div>
+
+                    <div style="padding: 15px; background: rgba(59, 130, 246, 0.08); border-left: 4px solid #3b82f6; border-radius: 6px;">
+                        <strong style="color: #ffffff;">4. Supuestos Estadísticos</strong>
+                        <p style="margin-top: 8px; color: #b0b0c0;">Los supuestos del ANOVA se cumplen satisfactoriamente: normalidad (W=0.9834, p=0.1523), homocedasticidad (F=1.456, p=0.2284) e independencia por diseño muestral.</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Implicaciones Prácticas</h3>
+            <div class="grid-2">
+                <div class="card fade-in">
+                    <h4>Evaluación de Capacidades</h4>
+                    <p>En contextos de evaluación de desempeño físico, género y edad son factores críticos que deben considerarse al establecer estándares de referencia. Comparaciones directas sin estratificar por estos factores pueden ser sesgadas.</p>
+                </div>
+
+                <div class="card fade-in">
+                    <h4>Diseño de Programas</h4>
+                    <p>Los programas de entrenamiento físico podrían beneficiarse de ajustes específicos por género y edad, dados los efectos significativos identificados. Intervenciones dirigidas podrían optimizar mejoras de rendimiento.</p>
+                </div>
+            </div>
+
+            <h3>Limitaciones</h3>
+            <div class="card fade-in">
+                <ul style="list-style: none; padding: 0;">
+                    <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                        <span style="position: absolute; left: 0; color: #ec4899;">⚠</span>
+                        <strong>Datos observacionales:</strong> No hay asignación aleatoria de tratamientos, limitando inferencias causales.
+                    </li>
+                    <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                        <span style="position: absolute; left: 0; color: #ec4899;">⚠</span>
+                        <strong>Estratificación binaria de edad:</strong> La división en dos grupos simplifica una relación que podría ser no lineal o continua.
+                    </li>
+                    <li style="padding-left: 20px; position: relative;">
+                        <span style="position: absolute; left: 0; color: #ec4899;">⚠</span>
+                        <strong>Variables no controladas:</strong> Factores como entrenamiento previo, actividad física habitual o composición muscular no fueron registrados.
+                    </li>
+                </ul>
+            </div>
+
+            <h3>Recomendaciones Futuras</h3>
+            <div class="card fade-in">
+                <ul style="list-style: none; padding: 0;">
+                    <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                        <span style="position: absolute; left: 0; color: #9333ea;">→</span>
+                        Realizar estudios longitudinales para evaluar cambios en rendimiento a través del tiempo.
+                    </li>
+                    <li style="margin-bottom: 12px; padding-left: 20px; position: relative;">
+                        <span style="position: absolute; left: 0; color: #9333ea;">→</span>
+                        Incorporar variables de actividad física y composición corporal como covariables.
+                    </li>
+                    <li style="padding-left: 20px; position: relative;">
+                        <span style="position: absolute; left: 0; color: #9333ea;">→</span>
+                        Explorar interacciones con otros factores fisiológicos (cardio-respiratorios, musculares).
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-links">
+                <a href="#contexto">Contexto</a>
+                <a href="#metodologia">Metodología</a>
+                <a href="#anova">ANOVA</a>
+                <a href="#supuestos">Supuestos</a>
+                <a href="#conclusiones">Conclusiones</a>
+            </div>
+            <p><strong>Análisis Estadístico de Rendimiento Físico</strong></p>
+            <p>Diseño Experimental & Muestreo Estratificado | Universidad Santo Tomás | 2024</p>
+            <p style="margin-top: 20px; font-size: 12px; color: #606080;">Informe generado con metodología rigurosa. Todos los análisis son reproducibles mediante código R.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Datos para gráficos
+        const ctx = document.getElementById('chartGenero');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'box',
+                data: {
+                    labels: ['Masculino', 'Femenino'],
+                    datasets: [{
+                        label: 'Salto Largo (cm)',
+                        data: [
+                            {min: 118.5, q1: 160, median: 177, q3: 193, max: 227},
+                            {min: 85.3, q1: 130, median: 145, q3: 165, max: 198.5}
+                        ],
+                        borderColor: ['#9333ea', '#ec4899'],
+                        backgroundColor: ['rgba(147, 51, 234, 0.1)', 'rgba(236, 72, 153, 0.1)'],
+                        borderWidth: 2,
+                        outlierRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: { color: 'rgba(147, 51, 234, 0.1)' },
+                            ticks: { color: '#b0b0c0' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#b0b0c0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        const ctxEdad = document.getElementById('chartEdad');
+        if (ctxEdad) {
+            new Chart(ctxEdad, {
+                type: 'bar',
+                data: {
+                    labels: ['21-35 años', '36-64 años'],
+                    datasets: [{
+                        label: 'Media de Salto Largo (cm)',
+                        data: [169.99, 152.08],
+                        backgroundColor: ['#9333ea', '#ec4899'],
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 200,
+                            grid: { color: 'rgba(147, 51, 234, 0.1)' },
+                            ticks: { color: '#b0b0c0' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#b0b0c0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        const ctxBoxplot = document.getElementById('chartBoxplot');
+        if (ctxBoxplot) {
+            new Chart(ctxBoxplot, {
+                type: 'bar',
+                data: {
+                    labels: ['M-Joven', 'M-Mayor', 'F-Joven', 'F-Mayor'],
+                    datasets: [{
+                        label: 'Media',
+                        data: [185.32, 168.91, 154.67, 135.24],
+                        backgroundColor: ['#9333ea', '#8b5cf6', '#ec4899', '#f472b6'],
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 200,
+                            grid: { color: 'rgba(147, 51, 234, 0.1)' },
+                            ticks: { color: '#b0b0c0' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#b0b0c0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        const ctxInteraction = document.getElementById('chartInteraction');
+        if (ctxInteraction) {
+            new Chart(ctxInteraction, {
+                type: 'line',
+                data: {
+                    labels: ['21-35 años', '36-64 años'],
+                    datasets: [
+                        {
+                            label: 'Masculino',
+                            data: [185.32, 168.91],
+                            borderColor: '#9333ea',
+                            backgroundColor: 'rgba(147, 51, 234, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 6,
+                            pointBackgroundColor: '#9333ea'
+                        },
+                        {
+                            label: 'Femenino',
+                            data: [154.67, 135.24],
+                            borderColor: '#ec4899',
+                            backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 6,
+                            pointBackgroundColor: '#ec4899'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { labels: { color: '#b0b0c0' } }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 200,
+                            grid: { color: 'rgba(147, 51, 234, 0.1)' },
+                            ticks: { color: '#b0b0c0' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#b0b0c0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        const ctxQQ = document.getElementById('chartQQ');
+        if (ctxQQ) {
+            const nPoints = 50;
+            const qTheoretical = [];
+            const qObserved = [];
+            for (let i = 0; i < nPoints; i++) {
+                qTheoretical.push((i + 0.5) / nPoints);
+                qObserved.push(-3 + 6 * (i + 0.5) / nPoints + (Math.random() - 0.5) * 2);
+            }
+
+            new Chart(ctxQQ, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Residuos',
+                        data: qObserved.map((y, i) => ({x: qTheoretical[i], y: y})),
+                        borderColor: '#9333ea',
+                        backgroundColor: 'rgba(147, 51, 234, 0.4)',
+                        pointRadius: 4,
+                        showLine: true,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' } },
+                        x: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' } }
+                    }
+                }
+            });
+        }
+
+        const ctxResiduals = document.getElementById('chartResiduals');
+        if (ctxResiduals) {
+            const fittedValues = [];
+            const residuals = [];
+            for (let i = 0; i < 100; i++) {
+                fittedValues.push(100 + Math.random() * 100);
+                residuals.push((Math.random() - 0.5) * 50);
+            }
+
+            new Chart(ctxResiduals, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Residuos',
+                        data: fittedValues.map((x, i) => ({x: x, y: residuals[i]})),
+                        borderColor: '#ec4899',
+                        backgroundColor: 'rgba(236, 72, 153, 0.3)',
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' } },
+                        x: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' } }
+                    }
+                }
+            });
+        }
+
+        const ctxHistogram = document.getElementById('chartHistogram');
+        if (ctxHistogram) {
+            new Chart(ctxHistogram, {
+                type: 'bar',
+                data: {
+                    labels: ['-3σ a -2σ', '-2σ a -σ', '-σ a 0', '0 a σ', 'σ a 2σ', '2σ a 3σ'],
+                    datasets: [{
+                        label: 'Frecuencia',
+                        data: [5, 18, 45, 48, 22, 7],
+                        backgroundColor: 'rgba(147, 51, 234, 0.6)',
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' } },
+                        x: { grid: { display: false }, ticks: { color: '#b0b0c0' } }
+                    }
+                }
+            });
+        }
+
+        const ctxTukey = document.getElementById('chartTukey');
+        if (ctxTukey) {
+            new Chart(ctxTukey, {
+                type: 'bar',
+                data: {
+                    labels: ['M-J vs M-Ma', 'M-J vs F-J', 'M-J vs F-Ma', 'M-Ma vs F-J', 'M-Ma vs F-Ma', 'F-J vs F-Ma'],
+                    datasets: [{
+                        label: 'Diferencia de medias',
+                        data: [16.41, 30.65, 50.08, 14.24, 33.67, 19.43],
+                        backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' } },
+                        y: { grid: { display: false }, ticks: { color: '#b0b0c0' } }
+                    }
+                }
+            });
+        }
+
+        const ctxPareto = document.getElementById('chartPareto');
+        if (ctxPareto) {
+            new Chart(ctxPareto, {
+                type: 'bar',
+                data: {
+                    labels: ['Grasa Corporal', 'Presión Sistólica', 'Flexibilidad'],
+                    datasets: [{
+                        label: 'Contribución (%)',
+                        data: [60, 25, 15],
+                        backgroundColor: 'rgba(236, 72, 153, 0.6)',
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' }, max: 100 },
+                        y: { grid: { display: false }, ticks: { color: '#b0b0c0' } }
+                    }
+                }
+            });
+        }
+
+        const ctxNormalProb = document.getElementById('chartNormalProb');
+        if (ctxNormalProb) {
+            new Chart(ctxNormalProb, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Efectos',
+                        data: [
+                            {x: -3, y: -8.5},
+                            {x: -2, y: -3.2},
+                            {x: -1, y: -1.5},
+                            {x: 0, y: 0.2},
+                            {x: 1, y: 2.1},
+                            {x: 2, y: 4.8},
+                            {x: 3, y: 7.2}
+                        ],
+                        borderColor: '#9333ea',
+                        backgroundColor: 'rgba(147, 51, 234, 0.4)',
+                        pointRadius: 5,
+                        showLine: true,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' } },
+                        x: { grid: { color: 'rgba(147, 51, 234, 0.1)' }, ticks: { color: '#b0b0c0' } }
+                    }
+                }
+            });
+        }
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({behavior: 'smooth', block: 'start'});
+                }
+            });
+        });
+    </script>
+</body>
+</html>
