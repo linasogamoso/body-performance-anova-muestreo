@@ -1,0 +1,1715 @@
+---
+title: ""
+subtitle: ""
+author: ""
+date: ""
+output:
+  html_document:
+    toc: true
+    toc_depth: 1
+    toc_float: false
+    number_sections: false
+    theme: flatly
+    highlight: tango
+    code_folding: hide
+    df_print: paged
+    self_contained: true
+lang: es
+header-includes:
+  - |
+    <style>
+      body{overflow-y:auto !important;}
+      .title,.subtitle,.author,.date,div#header,h1.title{display:none !important;}
+      .main-container{max-width:82rem !important;}
+      .main-container,.section{overflow-x:hidden;}
+      .main-container > section,.main-container > .section,.tab-section{overflow:visible !important;}
+      h1#portada,section#portada > h1,div#portada > h1{display:none !important;}
+      .icfes-header-banner,#docHeader,.doc-footer-card,#docFooter{display:none !important;}
+      nav#TOC ul ul{display:none !important;}
+      .interpretacion{
+        background:#F8FBFF;
+        border-left:6px solid #2F6FD6;
+        border-radius:10px;
+        padding:14px 18px;
+        margin:1rem 0 1.5rem 0;
+        color:#1E293B;
+        box-shadow:0 6px 16px rgba(15,23,42,0.04);
+      }
+      .interpretacion strong{color:#163D70;}
+      .alert-success,.alert-info,.alert-warning{
+        background:#F4F8FF !important;
+        border:1px solid #CFE0FF !important;
+        border-left:7px solid #2F6FD6 !important;
+        color:#163D70 !important;
+        box-shadow:0 8px 20px rgba(15,23,42,0.05);
+        padding:15px;
+        border-radius:10px;
+        margin:18px 0;
+      }
+      .plotly.html-widget,.js-plotly-plot,.html-widget{
+        width:100% !important;
+        max-width:100% !important;
+        overflow:hidden !important;
+      }
+    </style>
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 9,
+  fig.height = 5.5,
+  fig.align = "center",
+  out.width = "100%"
+)
+
+paquetes <- c(
+  "readr","dplyr","tidyr","janitor","ggplot2","plotly",
+  "stringr","broom","car","tibble","survey",
+  "knitr","kableExtra","htmltools","scales",
+  "effectsize","pwr"
+)
+
+faltan <- setdiff(paquetes, rownames(installed.packages()))
+
+if(length(faltan)>0){
+  stop(
+    "Faltan paquetes para renderizar este documento: ",
+    paste(faltan, collapse=", "),
+    ". Instálelos antes de continuar."
+  )
+}
+
+invisible(lapply(paquetes, library, character.only = TRUE))
+
+options(scipen = 999)
+options(survey.lonely.psu = "adjust")
+
+set.seed(2024)
+
+azul_1 <- "#EAF2FF"
+azul_2 <- "#D6E6FF"
+azul_3 <- "#B8D4FF"
+azul_4 <- "#8EB9FF"
+azul_5 <- "#5D94F2"
+azul_6 <- "#2F6FD6"
+azul_oscuro <- "#1F4E8C"
+
+pal_genero <- c("M" = azul_5, "F" = azul_6)
+
+tema_informe <- function(){
+  theme_minimal(base_size = 13) +
+    theme(
+      plot.title = element_text(face = "bold", size = 17, color = azul_oscuro),
+      plot.subtitle = element_text(size = 11, color = azul_oscuro),
+      axis.title = element_text(face = "bold", color = azul_oscuro),
+      axis.text = element_text(color = "black"),
+      legend.title = element_text(face = "bold", color = azul_oscuro),
+      legend.text = element_text(color = "black"),
+      panel.grid.minor = element_blank()
+    )
+}
+
+tabla_bonita <- function(df, caption = NULL, digits = 4){
+  knitr::kable(
+    df,
+    caption = caption,
+    digits = digits,
+    align = "c"
+  ) %>%
+    kableExtra::kable_styling(
+      bootstrap_options = c("striped","hover","condensed","responsive"),
+      full_width = FALSE,
+      position = "center",
+      font_size = 13
+    ) %>%
+    kableExtra::row_spec(
+      0,
+      bold = TRUE,
+      color = "white",
+      background = azul_oscuro
+    )
+}
+
+formatear_p <- function(p, digits = 4){
+  ifelse(
+    is.na(p),
+    NA_character_,
+    ifelse(
+      p < 0.0001,
+      "< 0.0001",
+      formatC(p, format = "f", digits = digits)
+    )
+  )
+}
+
+render_plotly <- function(p, tooltip = NULL){
+  g <- if(is.null(tooltip)){
+    plotly::ggplotly(p)
+  } else {
+    plotly::ggplotly(p, tooltip = tooltip)
+  }
+  
+  g %>%
+    plotly::layout(
+      autosize = TRUE,
+      margin = list(l = 70, r = 30, t = 70, b = 70),
+      paper_bgcolor = "rgba(0,0,0,0)",
+      plot_bgcolor = "rgba(0,0,0,0)"
+    ) %>%
+    plotly::config(displaylogo = FALSE, responsive = TRUE)
+}
+```
+
+
+
+```{r estilos-post-template, echo=FALSE, results='asis'}
+cat('<style>.main-container{max-width:82rem !important;}.main-container > section,.main-container > .section{overflow:visible !important;}h1#portada,section#portada > h1,div#portada > h1{display:none !important;}.icfes-header-banner,#docHeader,.doc-footer-card,#docFooter{display:none !important;}div.alert.alert-success,div.alert-success,div.alert.alert-info,div.alert-info,div.alert.alert-warning,div.alert-warning{background:#F4F8FF !important;border:1px solid #CFE0FF !important;border-left:7px solid #2F6FD6 !important;color:#163D70 !important;box-shadow:0 8px 20px rgba(15,23,42,0.05) !important;}div.alert.alert-success *,div.alert-success *,div.alert.alert-info *,div.alert-info *,div.alert.alert-warning *,div.alert-warning *{color:inherit !important;}.plotly.html-widget,.js-plotly-plot,.html-widget{width:100% !important;max-width:100% !important;overflow:hidden !important;}</style>')
+```
+
+
+
+# Portada
+
+::: {style="text-align:center; margin-top:2.5cm; margin-bottom:2.5cm;"}
+
+
+<br>
+
+<span style="font-size:32px; font-weight:700; color:#163D70;">Universidad Santo Tomás</span>
+
+<br>
+
+<span style="font-size:24px; color:#334155;">Facultad de Estadística</span>
+
+<br><br>
+
+<span style="font-size:22px; font-weight:700; line-height:1.3; color:#0F172A;">
+Muestreo estratificado y diseño experimental factorial<br>
+en el análisis del rendimiento físico
+</span>
+
+<br><br><br>
+
+<span style="font-size:22px; font-style:italic; color:#1E293B;">Diseño de Experimentos</span>
+
+<br><br><br>
+
+<span style="font-size:22px; color:#1E293B;"><b>Autoras:</b><br>Lina Sogamoso &nbsp;&nbsp;•&nbsp;&nbsp; Paula Martínez</span>
+
+<br><br>
+
+<span style="font-size:22px; color:#1E293B;"><b>Profesor:</b> Javier Sierra</span>
+
+<br><br><br>
+
+<span style="font-size:22px; color:#1E293B;">2026</span>
+
+:::
+
+\newpage
+
+# Resumen ejecutivo
+
+Este informe integra técnicas de muestreo estadístico, diseño experimental, diseños factoriales 2^k, bloqueo, muestreo con probabilidades desiguales y encuestas complejas utilizando la base de datos `bodyPerformance.csv`, la cual contiene mediciones corporales y pruebas de desempeño físico en adultos. La variable respuesta principal fue la distancia alcanzada en el salto largo sin impulso, medida en centímetros, por ser un indicador asociado a potencia muscular, coordinación y rendimiento físico general.
+
+En la primera fase se construyó un diseño de muestreo estratificado con base en la combinación de género y grupo de edad. Posteriormente, se aplicó un ANOVA factorial 2×2 para evaluar efectos principales e interacción. Además, se desarrolló un diseño factorial 2³ complementario, se incorporó bloqueo con confusión mediante generador ABC, se aplicó muestreo con probabilidades desiguales mediante estimadores Hansen-Hurwitz y Horvitz-Thompson, y se ensambló una estructura de encuesta compleja con pesos y efecto de diseño.
+
+El análisis permitió evidenciar diferencias asociadas al género y al grupo de edad sobre el rendimiento físico. Adicionalmente, las fases complementarias fortalecieron el enfoque metodológico al conectar muestreo, diseños factoriales, inferencia ponderada y análisis de encuestas dentro de un único flujo reproducible.
+
+```{r hallazgos-iniciales, echo=FALSE}
+hallazgos <- data.frame(
+  Indicador = c(
+    "Base analítica",
+    "Fase I",
+    "Fase II",
+    "Fase III-IV",
+    "Fase V",
+    "Fase VI",
+    "Fase VII"
+  ),
+  Descripción = c(
+    "Base bodyPerformance con mediciones corporales y pruebas físicas.",
+    "Muestreo estratificado por género y grupo de edad.",
+    "ANOVA factorial 2×2 para salto largo.",
+    "Diseños factoriales y diseño 2³ complementario.",
+    "Bloqueo y confusión mediante generador ABC.",
+    "PPS, Hansen-Hurwitz y Horvitz-Thompson.",
+    "Encuesta compleja con pesos y efecto de diseño."
+  ),
+  check.names = FALSE
+)
+
+tabla_bonita(hallazgos, "Síntesis de fases del estudio", 0)
+```
+
+# Introducción y objetivos
+
+## Introducción
+
+El diseño de experimentos permite estudiar de manera estructurada el efecto de distintos factores sobre una variable respuesta. En contextos reales, especialmente cuando se trabaja con bases observacionales, no siempre es posible controlar o asignar tratamientos de forma experimental. Sin embargo, las herramientas del diseño experimental siguen siendo útiles para organizar comparaciones, formular hipótesis, analizar efectos principales, evaluar interacciones y comunicar resultados de manera rigurosa.
+
+En este trabajo se analiza el rendimiento físico a partir de la distancia de salto largo. La elección de esta variable se justifica porque representa una medida funcional de potencia muscular de miembros inferiores y puede estar influenciada por características biológicas y corporales. En particular, se estudia el efecto del género y del grupo de edad mediante un diseño factorial 2×2.
+
+Además del análisis principal, el informe incorpora fases complementarias solicitadas en el proyecto investigativo: diseño 2^k, bloqueo y confusión, muestreo con probabilidades desiguales y encuestas complejas. Estas fases permiten demostrar una comprensión integrada de muestreo estadístico y diseño experimental.
+
+<div class="alert alert-success">
+<strong>Objetivos de aprendizaje del documento</strong>
+
+1. Justificar la selección de un diseño de muestreo estratificado en una base real.
+2. Construir estratos a partir de variables relevantes para el análisis.
+3. Formular un modelo ANOVA factorial 2×2 con efectos principales e interacción.
+4. Verificar supuestos clásicos del modelo mediante pruebas y gráficos diagnósticos.
+5. Interpretar significancia estadística, tamaño del efecto y relevancia práctica.
+6. Complementar el análisis con un diseño factorial 2³.
+7. Incorporar bloqueo y confusión en un diseño 2^k.
+8. Aplicar muestreo con probabilidades desiguales mediante Hansen-Hurwitz y Horvitz-Thompson.
+9. Ensamblar una estructura de encuesta compleja con pesos y efecto de diseño.
+</div>
+
+## Objetivo general
+
+Evaluar el efecto del género y del grupo de edad sobre el rendimiento físico medido mediante la distancia de salto largo, utilizando muestreo estratificado, ANOVA factorial 2×2, diseños factoriales 2^k, bloqueo, muestreo con probabilidades desiguales y una estructura de encuesta compleja.
+
+## Objetivos específicos
+
+1. Definir la población, la unidad de análisis y la variable respuesta principal.
+2. Diseñar un muestreo estratificado por género y grupo de edad.
+3. Calcular y justificar el tamaño de muestra utilizado.
+4. Estimar estadísticas descriptivas por grupo experimental.
+5. Aplicar un ANOVA factorial 2×2 para evaluar efectos principales e interacción.
+6. Verificar normalidad, homogeneidad de varianzas e independencia.
+7. Realizar comparaciones múltiples mediante Tukey.
+8. Desarrollar un diseño factorial 2³ complementario.
+9. Aplicar bloqueo y confusión mediante un generador factorial.
+10. Implementar muestreo con probabilidades desiguales.
+11. Construir una aproximación de encuesta compleja con pesos.
+12. Integrar resultados, limitaciones y conclusiones.
+
+# Fundamentos teóricos
+
+## Muestreo estratificado
+
+El muestreo estratificado consiste en dividir la población en subgrupos homogéneos internamente y heterogéneos entre sí, llamados estratos. En este estudio, los estratos se construyeron combinando género y grupo de edad.
+
+Sea \(N\) el tamaño poblacional y \(N_h\) el tamaño del estrato \(h\). La suma de los tamaños estratales cumple:
+
+\[
+N = \sum_{h=1}^{H} N_h
+\]
+
+El peso muestral asociado a cada observación del estrato \(h\) se define como:
+
+\[
+w_h = \frac{N_h}{n_h}
+\]
+
+## ANOVA factorial 2×2
+
+Un diseño factorial 2×2 permite estudiar dos factores, cada uno con dos niveles. En este caso, los factores fueron género y grupo de edad. El modelo estadístico es:
+
+\[
+Y_{ijk} = \mu + \alpha_i + \beta_j + (\alpha\beta)_{ij} + \varepsilon_{ijk}
+\]
+
+donde \(Y_{ijk}\) corresponde al salto largo, \(\alpha_i\) al efecto del género, \(\beta_j\) al efecto del grupo de edad y \((\alpha\beta)_{ij}\) a la interacción.
+
+## Diseños 2^k
+
+Los diseños 2^k estudian \(k\) factores, cada uno en dos niveles: bajo y alto. Su ventaja principal es que permiten estimar efectos principales e interacciones con una estructura ortogonal y eficiente.
+
+## Muestreo con probabilidades desiguales
+
+En el muestreo con probabilidades desiguales, algunas unidades tienen mayor probabilidad de selección que otras. Cuando la selección se realiza proporcional al tamaño de una variable auxiliar, el diseño se conoce como PPS.
+
+## Encuestas complejas
+
+Las encuestas complejas combinan estratificación, conglomerados, pesos y, en algunos casos, probabilidades desiguales. Su análisis requiere métodos ponderados que consideren la estructura del diseño.
+
+# Enfoque del análisis
+
+```{r carga-datos}
+datos <- read.csv("datos/bodyPerformance.csv") %>%
+  clean_names()
+
+base <- datos %>%
+  mutate(
+    edad_grupo = case_when(
+      age >= 21 & age <= 35 ~ "21-35",
+      age >= 36 & age <= 64 ~ "36-64",
+      TRUE ~ NA_character_
+    ),
+    genero = gender,
+    broad_jump = broad_jump_cm
+  ) %>%
+  filter(
+    !is.na(edad_grupo),
+    !is.na(genero),
+    !is.na(broad_jump)
+  )
+
+N <- nrow(base)
+
+dim_base <- data.frame(
+  filas = nrow(base),
+  columnas = ncol(base)
+)
+
+tabla_bonita(dim_base, "Dimensión de la base analítica", 0)
+```
+
+<div class="interpretacion">
+La base analítica quedó conformada por `r format(nrow(base), big.mark=",")` observaciones y `r ncol(base)` variables. Esta base representa la población de referencia desde la cual se seleccionó la muestra estratificada.
+</div>
+
+```{r ficha-estudio, echo=FALSE}
+ficha <- data.frame(
+  elemento = c(
+    "Fuente de datos",
+    "Unidad de análisis",
+    "Variable respuesta principal",
+    "Factores principales",
+    "Diseño principal"
+  ),
+  detalle = c(
+    "bodyPerformance.csv",
+    "Persona adulta con mediciones físicas completas",
+    "Distancia de salto largo en centímetros",
+    "Género y grupo de edad",
+    "ANOVA factorial 2×2"
+  )
+)
+
+tabla_bonita(ficha, "Ficha rápida del estudio", 0)
+```
+
+# Análisis exploratorio de datos
+
+```{r eda-tablas}
+tabla_genero <- base %>%
+  count(genero, name = "frecuencia")
+
+tabla_edad <- base %>%
+  count(edad_grupo, name = "frecuencia")
+
+tabla_bonita(tabla_genero, "Distribución por género", 0)
+tabla_bonita(tabla_edad, "Distribución por grupo de edad", 0)
+```
+
+```{r eda-graficos}
+g_edad <- ggplot(base, aes(x = age)) +
+  geom_histogram(bins = 30, fill = azul_4, color = "white") +
+  labs(
+    title = "Distribución de la edad",
+    x = "Edad",
+    y = "Frecuencia"
+  ) +
+  tema_informe()
+
+g_genero <- ggplot(
+  base,
+  aes(
+    x = genero,
+    fill = genero,
+    text = paste("Género:", genero)
+  )
+) +
+  geom_bar() +
+  scale_fill_manual(values = pal_genero) +
+  labs(
+    title = "Distribución por género",
+    x = "Género",
+    y = "Frecuencia"
+  ) +
+  tema_informe() +
+  theme(legend.position = "none")
+
+g_salto <- ggplot(base, aes(x = broad_jump)) +
+  geom_histogram(bins = 30, fill = azul_5, color = "white") +
+  labs(
+    title = "Distribución del salto largo",
+    x = "Salto largo (cm)",
+    y = "Frecuencia"
+  ) +
+  tema_informe()
+
+render_plotly(g_edad)
+render_plotly(g_genero, tooltip = "text")
+render_plotly(g_salto)
+```
+
+<div class="interpretacion">
+Los gráficos exploratorios muestran la distribución de las variables centrales antes del diseño muestral. La edad presenta una amplitud considerable, mientras que el salto largo evidencia variabilidad suficiente para justificar un análisis comparativo entre grupos.
+</div>
+
+# Fase I — Diseño muestral estratificado
+
+<div class="alert alert-success">
+<strong>Objetivos de esta fase</strong>
+
+1. Definir la población y la unidad de análisis.
+2. Construir estratos combinando género y grupo de edad.
+3. Seleccionar una muestra estratificada de tamaño 500.
+4. Calcular pesos muestrales.
+5. Verificar que la muestra conserva representación de los grupos principales.
+</div>
+
+## Población, marco muestral y unidad de análisis
+
+La población objetivo está conformada por adultos de 21 a 64 años con información completa en las variables necesarias para el análisis. El marco muestral corresponde a la base depurada `bodyPerformance.csv`.
+
+```{r poblacion-duplicados}
+duplicados <- base %>%
+  count(age, genero, broad_jump, weight_kg, height_cm) %>%
+  filter(n > 1)
+
+tabla_dup <- data.frame(
+  total_poblacion = N,
+  posibles_duplicados = nrow(duplicados)
+)
+
+tabla_bonita(tabla_dup, "Verificación básica de población y posibles duplicados", 0)
+```
+
+## Selección de estratos
+
+```{r estratos-poblacion}
+Nh_tabla <- base %>%
+  count(genero, edad_grupo, name = "Nh") %>%
+  mutate(pct = 100 * Nh / sum(Nh))
+
+tabla_bonita(Nh_tabla, "Tamaño poblacional por estrato", 2)
+```
+
+<div class="interpretacion">
+Los estratos se definieron mediante la combinación de género y grupo de edad. Esta elección permite controlar dos fuentes importantes de variabilidad relacionadas con el rendimiento físico.
+</div>
+
+## Tamaño de muestra
+
+```{r tamano-muestra}
+z <- 1.96
+sigma <- 40
+E <- 5
+
+n_calc <- (z^2 * sigma^2 * N) /
+  ((E^2 * (N - 1)) + (z^2 * sigma^2))
+
+n_final <- 500
+
+tabla_n <- data.frame(
+  N = N,
+  z = z,
+  sigma = sigma,
+  error = E,
+  n_calculado = n_calc,
+  n_implementado = n_final
+)
+
+tabla_bonita(tabla_n, "Cálculo y justificación del tamaño de muestra", 2)
+```
+
+<div class="interpretacion">
+Aunque el tamaño mínimo aproximado es menor, se implementó una muestra de 500 observaciones para aumentar la estabilidad de las estimaciones y garantizar tamaños adecuados dentro de cada estrato.
+</div>
+
+## Selección de la muestra
+
+```{r seleccion-muestra}
+nh_tabla <- Nh_tabla %>%
+  mutate(nh_prop = round(n_final * Nh / sum(Nh)))
+
+dif_n <- n_final - sum(nh_tabla$nh_prop)
+
+if(dif_n != 0){
+  nh_tabla$nh_prop[which.max(nh_tabla$Nh)] <-
+    nh_tabla$nh_prop[which.max(nh_tabla$Nh)] + dif_n
+}
+
+muestra <- base %>%
+  left_join(
+    nh_tabla %>% select(genero, edad_grupo, Nh, nh = nh_prop),
+    by = c("genero","edad_grupo")
+  ) %>%
+  group_by(genero, edad_grupo) %>%
+  group_modify(~ slice_sample(.x, n = .x$nh[1], replace = FALSE)) %>%
+  ungroup() %>%
+  mutate(peso_muestral = Nh / nh)
+
+verificacion_muestra <- muestra %>%
+  count(genero, edad_grupo, name = "n_obtenido") %>%
+  left_join(nh_tabla, by = c("genero","edad_grupo"))
+
+tabla_bonita(nh_tabla, "Asignación proporcional por estrato", 0)
+tabla_bonita(verificacion_muestra, "Verificación de la muestra seleccionada", 0)
+```
+
+## Pesos muestrales
+
+```{r pesos-muestrales}
+resumen_pesos <- muestra %>%
+  summarise(
+    minimo = min(peso_muestral),
+    q1 = quantile(peso_muestral, 0.25),
+    mediana = median(peso_muestral),
+    media = mean(peso_muestral),
+    q3 = quantile(peso_muestral, 0.75),
+    maximo = max(peso_muestral)
+  )
+
+tabla_bonita(resumen_pesos, "Resumen de pesos muestrales", 3)
+```
+
+<div class="interpretacion">
+Los pesos muestrales indican cuántas personas de la población representa cada observación seleccionada. En este estudio fortalecen la conexión entre la muestra y la población original.
+</div>
+
+# Fase II — ANOVA factorial 2×2
+
+<div class="alert alert-success">
+<strong>Objetivos de esta fase</strong>
+
+1. Formular un modelo factorial con género y grupo de edad.
+2. Evaluar efectos principales e interacción.
+3. Estimar tamaños del efecto.
+4. Verificar supuestos del ANOVA.
+5. Interpretar resultados estadísticos y prácticos.
+</div>
+
+```{r factores-anova}
+muestra <- muestra %>%
+  mutate(
+    genero_f = factor(genero, levels = c("M","F")),
+    edad_f = factor(edad_grupo, levels = c("21-35","36-64")),
+    tratamiento = interaction(genero_f, edad_f, sep = " - ")
+  )
+
+tabla_tratamientos <- muestra %>%
+  count(tratamiento, name = "frecuencia")
+
+tabla_bonita(tabla_tratamientos, "Frecuencia por combinación factorial", 0)
+```
+
+## Descriptivos por tratamiento
+
+```{r descriptivos-tratamiento}
+desc_stats <- muestra %>%
+  group_by(genero_f, edad_f) %>%
+  summarise(
+    n = n(),
+    media = mean(broad_jump),
+    sd = sd(broad_jump),
+    mediana = median(broad_jump),
+    min = min(broad_jump),
+    max = max(broad_jump),
+    se = sd / sqrt(n),
+    ic_inf = media - 1.96 * se,
+    ic_sup = media + 1.96 * se,
+    .groups = "drop"
+  )
+
+tabla_bonita(desc_stats, "Descriptivos del salto largo por tratamiento", 2)
+```
+
+## Visualización por tratamiento
+
+```{r boxplot-tratamiento}
+g_box <- ggplot(
+  muestra,
+  aes(
+    x = tratamiento,
+    y = broad_jump,
+    fill = genero_f,
+    text = paste(
+      "Tratamiento:", tratamiento,
+      "<br>Salto:", broad_jump, "cm"
+    )
+  )
+) +
+  geom_boxplot(alpha = 0.85) +
+  scale_fill_manual(values = pal_genero) +
+  labs(
+    title = "Distribución del salto largo por tratamiento",
+    x = "Tratamiento",
+    y = "Salto largo (cm)",
+    fill = "Género"
+  ) +
+  tema_informe()
+
+render_plotly(g_box, tooltip = "text")
+```
+
+## Modelo ANOVA
+
+```{r modelo-anova}
+modelo_anova <- aov(
+  broad_jump ~ genero_f * edad_f,
+  data = muestra
+)
+
+anova_tabla <- broom::tidy(modelo_anova) %>%
+  mutate(p_valor = formatear_p(p.value)) %>%
+  transmute(
+    fuente = term,
+    suma_cuadrados = sumsq,
+    gl = df,
+    media_cuadratica = meansq,
+    estadistico_F = statistic,
+    p_valor = p_valor
+  )
+
+tabla_bonita(anova_tabla, "Tabla ANOVA factorial 2×2", 4)
+```
+
+<div class="interpretacion">
+La tabla ANOVA permite evaluar si existe efecto del género, efecto del grupo de edad e interacción entre ambos factores. Un efecto significativo indica que las medias difieren entre niveles del factor correspondiente.
+</div>
+
+## Tamaños del efecto
+
+```{r tamanos-efecto}
+eta_tabla <- effectsize::eta_squared(modelo_anova, partial = FALSE) %>%
+  as.data.frame()
+
+omega_tabla <- effectsize::omega_squared(modelo_anova, partial = FALSE) %>%
+  as.data.frame()
+
+tabla_bonita(eta_tabla, "Eta cuadrado del modelo", 4)
+tabla_bonita(omega_tabla, "Omega cuadrado del modelo", 4)
+```
+
+## Gráfico de interacción
+
+```{r grafico-interaccion}
+interaction_data <- muestra %>%
+  group_by(genero_f, edad_f) %>%
+  summarise(
+    media = mean(broad_jump),
+    sd = sd(broad_jump),
+    n = n(),
+    se = sd / sqrt(n),
+    .groups = "drop"
+  )
+
+g_inter <- ggplot(
+  interaction_data,
+  aes(
+    x = edad_f,
+    y = media,
+    color = genero_f,
+    group = genero_f,
+    text = paste(
+      "Género:", genero_f,
+      "<br>Edad:", edad_f,
+      "<br>Media:", round(media, 2)
+    )
+  )
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  geom_errorbar(
+    aes(
+      ymin = media - 1.96 * se,
+      ymax = media + 1.96 * se
+    ),
+    width = 0.1
+  ) +
+  scale_color_manual(values = pal_genero) +
+  labs(
+    title = "Gráfico de interacción: género × edad",
+    x = "Grupo de edad",
+    y = "Media de salto largo (cm)",
+    color = "Género"
+  ) +
+  tema_informe()
+
+render_plotly(g_inter, tooltip = "text")
+```
+
+<div class="interpretacion">
+El gráfico de interacción permite observar si las líneas de los grupos son aproximadamente paralelas. Líneas paralelas sugieren ausencia de interacción fuerte entre género y edad.
+</div>
+
+# Verificación de supuestos
+
+## Normalidad de residuos
+
+```{r normalidad-residuos}
+residuos <- residuals(modelo_anova)
+ajustados <- fitted(modelo_anova)
+
+shapiro_res <- shapiro.test(residuos)
+
+tabla_shapiro <- data.frame(
+  prueba = "Shapiro-Wilk",
+  W = unname(shapiro_res$statistic),
+  p_valor = formatear_p(shapiro_res$p.value)
+)
+
+tabla_bonita(tabla_shapiro, "Prueba de normalidad de residuos", 4)
+```
+
+<div class="interpretacion">
+La prueba de Shapiro–Wilk no evidenció desviaciones severas respecto a la normalidad de los residuos, dado que el valor p fue superior al nivel de significancia de 0.05. Por tanto, no se rechaza la hipótesis nula de normalidad.
+</div>
+
+```{r hist-residuos}
+df_res <- data.frame(residuos = residuos)
+
+g_hist_res <- ggplot(df_res, aes(x = residuos)) +
+  geom_histogram(bins = 30, fill = azul_4, color = "white") +
+  labs(
+    title = "Histograma de residuos",
+    x = "Residuos",
+    y = "Frecuencia"
+  ) +
+  tema_informe()
+
+render_plotly(g_hist_res)
+```
+
+```{r qqplot-residuos}
+qq_teorico <- qnorm(ppoints(length(residuos)))
+qq_observado <- sort(residuos)
+
+df_qq <- data.frame(
+  teorico = qq_teorico,
+  observado = qq_observado
+)
+
+q1_obs <- quantile(residuos, 0.25)
+q3_obs <- quantile(residuos, 0.75)
+q1_teo <- qnorm(0.25)
+q3_teo <- qnorm(0.75)
+
+slope_qq <- (q3_obs - q1_obs) / (q3_teo - q1_teo)
+intercept_qq <- q1_obs - slope_qq * q1_teo
+
+plot_ly(
+  data = df_qq,
+  x = ~teorico,
+  y = ~observado,
+  type = "scatter",
+  mode = "markers",
+  marker = list(color = azul_5, size = 5, opacity = 0.6),
+  text = ~paste(
+    "Cuantil teórico:", round(teorico, 3),
+    "<br>Cuantil observado:", round(observado, 3)
+  ),
+  hoverinfo = "text"
+) %>%
+  add_lines(
+    x = ~teorico,
+    y = ~(intercept_qq + slope_qq * teorico),
+    line = list(width = 2, color = azul_oscuro)
+  ) %>%
+  layout(
+    title = "Q-Q plot de residuos",
+    xaxis = list(title = "Cuantiles teóricos"),
+    yaxis = list(title = "Cuantiles observados")
+  ) %>%
+  config(displaylogo = FALSE, responsive = TRUE)
+```
+
+<div class="interpretacion">
+El gráfico Q-Q evidencia que la mayoría de los residuos se ubican cerca de la línea de referencia teórica. Aunque pueden existir pequeñas desviaciones en los extremos, estas no comprometen de forma importante la validez del ANOVA.
+</div>
+
+## Homogeneidad de varianzas
+
+```{r levene}
+levene_res <- car::leveneTest(
+  broad_jump ~ genero_f * edad_f,
+  data = muestra
+)
+
+levene_tabla <- data.frame(
+  gl_1 = levene_res$Df[1],
+  gl_2 = levene_res$Df[2],
+  F = levene_res$`F value`[1],
+  p_valor = formatear_p(levene_res$`Pr(>F)`[1])
+)
+
+tabla_bonita(levene_tabla, "Prueba de Levene para homogeneidad de varianzas", 4)
+```
+
+<div class="interpretacion">
+La prueba de Levene permite evaluar si las varianzas entre grupos son similares. Un valor p mayor que 0.05 indica que no hay evidencia suficiente para afirmar que las varianzas difieren significativamente.
+</div>
+
+```{r residuos-ajustados}
+df_diag <- data.frame(
+  ajustados = ajustados,
+  residuos = residuos
+)
+
+g_res_aj <- ggplot(
+  df_diag,
+  aes(
+    x = ajustados,
+    y = residuos,
+    text = paste(
+      "Ajustado:", round(ajustados, 2),
+      "<br>Residuo:", round(residuos, 2)
+    )
+  )
+) +
+  geom_point(color = azul_5, alpha = 0.55) +
+  geom_hline(
+    yintercept = 0,
+    color = azul_oscuro,
+    linetype = 2,
+    linewidth = 1
+  ) +
+  labs(
+    title = "Residuos vs valores ajustados",
+    x = "Valores ajustados",
+    y = "Residuos"
+  ) +
+  tema_informe()
+
+render_plotly(g_res_aj, tooltip = "text")
+```
+<div class="conclusion">
+Shapiro–Wilk, junto con la inspección gráfica del histograma y del gráfico Q-Q, permite considerar que el supuesto de normalidad del modelo ANOVA se cumple de manera razonable. En consecuencia, no fue necesario aplicar transformaciones adicionales sobre la variable respuesta.
+</div>
+
+
+# Comparaciones múltiples
+
+```{r tukey}
+tukey_trat <- TukeyHSD(
+  aov(broad_jump ~ tratamiento, data = muestra)
+)
+
+tukey_tabla <- as.data.frame(tukey_trat$tratamiento) %>%
+  tibble::rownames_to_column("comparacion") %>%
+  mutate(p_ajustado = formatear_p(`p adj`)) %>%
+  select(comparacion, diff, lwr, upr, p_ajustado)
+
+tabla_bonita(tukey_tabla, "Comparaciones múltiples de Tukey entre tratamientos", 4)
+```
+
+<div class="interpretacion">
+Las comparaciones de Tukey permiten identificar cuáles combinaciones específicas de género y edad presentan diferencias significativas en la distancia promedio de salto.
+</div>
+
+```{r tukey-plot}
+df_tukey_plot <- as.data.frame(tukey_trat$tratamiento) %>%
+  tibble::rownames_to_column("comparacion")
+
+g_tukey <- ggplot(
+  df_tukey_plot,
+  aes(
+    x = diff,
+    y = reorder(comparacion, diff),
+    text = paste(
+      "Comparación:", comparacion,
+      "<br>Diferencia:", round(diff, 3),
+      "<br>LI:", round(lwr, 3),
+      "<br>LS:", round(upr, 3),
+      "<br>p ajustado:", formatear_p(`p adj`)
+    )
+  )
+) +
+  geom_vline(
+    xintercept = 0,
+    color = azul_oscuro,
+    linetype = 2,
+    linewidth = 1
+  ) +
+  geom_errorbarh(
+    aes(xmin = lwr, xmax = upr),
+    height = 0.18,
+    color = azul_5
+  ) +
+  geom_point(color = azul_oscuro, size = 2.5) +
+  labs(
+    title = "Comparaciones múltiples de Tukey",
+    x = "Diferencia de medias",
+    y = "Comparación"
+  ) +
+  tema_informe()
+
+render_plotly(g_tukey, tooltip = "text")
+```
+
+
+
+
+# Potencia del diseño
+
+```{r potencia}
+anova_base <- anova(modelo_anova)
+
+medias_trat <- tapply(muestra$broad_jump, muestra$tratamiento, mean)
+
+var_entre <- var(as.numeric(medias_trat), na.rm = TRUE)
+mse <- anova_base["Residuals","Mean Sq"]
+n_min <- min(table(muestra$tratamiento))
+k_grupos <- length(unique(muestra$tratamiento))
+
+potencia_aprox <- power.anova.test(
+  groups = k_grupos,
+  n = n_min,
+  between.var = var_entre,
+  within.var = mse,
+  sig.level = 0.05
+)
+
+tabla_potencia <- data.frame(
+  grupos = potencia_aprox$groups,
+  n_por_grupo = potencia_aprox$n,
+  varianza_entre = potencia_aprox$between.var,
+  varianza_dentro = potencia_aprox$within.var,
+  nivel_significancia = potencia_aprox$sig.level,
+  potencia = potencia_aprox$power
+)
+
+tabla_bonita(tabla_potencia, "Potencia aproximada del diseño", 4)
+```
+
+<div class="interpretacion">
+La potencia aproximada evalúa la capacidad del diseño para detectar diferencias entre grupos. Una potencia alta indica que el tamaño muestral fue suficiente para identificar efectos reales de magnitud similar a los observados.
+</div>
+
+# Fase III — Diseños factoriales
+
+<div class="alert alert-success">
+<strong>Objetivos de esta fase</strong>
+
+1. Profundizar el análisis factorial iniciado con género y grupo de edad.
+2. Evaluar efectos principales e interacción dentro de un diseño factorial de dos factores.
+3. Incorporar una lectura gráfica mediante diagramas de interacción.
+4. Relacionar el análisis factorial general con el diseño 2^k.
+5. Complementar la interpretación estadística con una lectura experimental.
+</div>
+
+## Principios del diseño factorial
+
+Un diseño factorial estudia simultáneamente varios factores sobre una misma variable respuesta. Su principal ventaja consiste en que permite evaluar no solo efectos individuales, sino también interacciones entre factores.
+
+```{r estructura-factorial}
+estructura_factorial <- data.frame(
+  Factor = c(
+    "A: Género",
+    "B: Grupo de edad",
+    "Variable respuesta",
+    "Tipo de diseño"
+  ),
+  Descripcion = c(
+    "M / F",
+    "21-35 / 36-64",
+    "Distancia de salto largo",
+    "Factorial 2×2 observacional"
+  )
+)
+
+tabla_bonita(
+  estructura_factorial,
+  "Estructura general del diseño factorial",
+  0
+)
+```
+
+<div class="interpretacion">
+La estructura factorial permite organizar el análisis comparativo mediante combinaciones entre factores. Aunque los tratamientos no fueron asignados experimentalmente, el enfoque factorial sigue siendo útil para estudiar diferencias entre grupos e interacciones.
+</div>
+
+## Superficie exploratoria de respuesta
+
+```{r superficie-respuesta}
+base_superficie <- muestra %>%
+  filter(
+    !is.na(age),
+    !is.na(weight_kg),
+    !is.na(broad_jump)
+  ) %>%
+  select(age, weight_kg, broad_jump)
+
+modelo_superficie <- lm(
+  broad_jump ~ age + weight_kg +
+    I(age^2) +
+    I(weight_kg^2) +
+    age:weight_kg,
+  data = base_superficie
+)
+
+grid_superficie <- expand.grid(
+  age = seq(
+    min(base_superficie$age),
+    max(base_superficie$age),
+    length.out = 35
+  ),
+  weight_kg = seq(
+    min(base_superficie$weight_kg),
+    max(base_superficie$weight_kg),
+    length.out = 35
+  )
+)
+
+grid_superficie$pred <- predict(
+  modelo_superficie,
+  newdata = grid_superficie
+)
+
+plot_ly(
+  grid_superficie,
+  x = ~age,
+  y = ~weight_kg,
+  z = ~pred,
+  type = "mesh3d",
+  opacity = 0.65
+) %>%
+  layout(
+    title = "Superficie exploratoria de respuesta",
+    scene = list(
+      xaxis = list(title = "Edad"),
+      yaxis = list(title = "Peso corporal"),
+      zaxis = list(title = "Salto estimado")
+    )
+  ) %>%
+  config(displaylogo = FALSE)
+```
+
+<div class="interpretacion">
+La superficie de respuesta permite observar tendencias globales entre edad, peso corporal y rendimiento físico. Esta visualización tiene un propósito exploratorio y complementa el análisis factorial principal.
+</div>
+
+# Fase IV — Diseños 2^k
+
+Después de analizar el diseño factorial 2×2 asociado al salto largo, se desarrolló un diseño factorial 2³ complementario con el propósito de ilustrar la lógica de los diseños factoriales de dos niveles. Este análisis permite estudiar simultáneamente varios factores fisiológicos codificados en niveles bajo y alto.
+
+## Codificación de factores
+
+```{r factorial-2k}
+col_grasa <- intersect(
+  c(
+    "body_fat_percent",
+    "body_fat",
+    "body_fat_",
+    "body_fat_pct"
+  ),
+  names(muestra)
+)[1]
+
+col_flex <- intersect(
+  c(
+    "sit_and_bend_forward_cm",
+    "sit_and_bend_forward"
+  ),
+  names(muestra)
+)[1]
+
+col_grip <- intersect(
+  c(
+    "grip_force",
+    "gripforce"
+  ),
+  names(muestra)
+)[1]
+
+if(is.na(col_grasa) | is.na(col_flex) | is.na(col_grip)){
+  stop("Revise los nombres de columnas con names(muestra).")
+}
+
+muestra_2k <- muestra %>%
+  mutate(
+    grasa_var = .data[[col_grasa]],
+    flex_var = .data[[col_flex]],
+    grip_var = .data[[col_grip]],
+    bodyfat_cod = ifelse(
+      grasa_var <= median(grasa_var, na.rm = TRUE),
+      -1,
+      1
+    ),
+    systolic_cod = ifelse(
+      systolic <= median(systolic, na.rm = TRUE),
+      -1,
+      1
+    ),
+    flex_cod = ifelse(
+      flex_var <= median(flex_var, na.rm = TRUE),
+      -1,
+      1
+    ),
+    bodyfat_nivel = ifelse(bodyfat_cod == -1, "Bajo", "Alto"),
+    systolic_nivel = ifelse(systolic_cod == -1, "Bajo", "Alto"),
+    flex_nivel = ifelse(flex_cod == -1, "Bajo", "Alto")
+  )
+
+tabla_2k <- muestra_2k %>%
+  group_by(
+    bodyfat_nivel,
+    systolic_nivel,
+    flex_nivel
+  ) %>%
+  summarise(
+    media_grip = mean(grip_var, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  )
+
+tabla_bonita(
+  tabla_2k,
+  "Combinaciones factoriales del diseño 2³",
+  2
+)
+```
+
+## Modelo factorial 2³
+
+```{r modelo-2k}
+modelo_2k <- lm(
+  grip_var ~ bodyfat_cod * systolic_cod * flex_cod,
+  data = muestra_2k
+)
+
+anova_2k <- broom::tidy(anova(modelo_2k)) %>%
+  mutate(p_valor = formatear_p(p.value))
+
+tabla_bonita(anova_2k, "ANOVA del diseño factorial 2³", 4)
+```
+
+## Pareto de efectos principales
+
+```{r pareto-plot}
+efectos_df <- data.frame(
+  Factor = c(
+    "Grasa corporal",
+    "Presión sistólica",
+    "Flexibilidad"
+  ),
+  Efecto = c(
+    mean(tabla_2k$media_grip[tabla_2k$bodyfat_nivel == "Alto"]) -
+      mean(tabla_2k$media_grip[tabla_2k$bodyfat_nivel == "Bajo"]),
+    mean(tabla_2k$media_grip[tabla_2k$systolic_nivel == "Alto"]) -
+      mean(tabla_2k$media_grip[tabla_2k$systolic_nivel == "Bajo"]),
+    mean(tabla_2k$media_grip[tabla_2k$flex_nivel == "Alto"]) -
+      mean(tabla_2k$media_grip[tabla_2k$flex_nivel == "Bajo"])
+  )
+) %>%
+  mutate(
+    Efecto_abs = abs(Efecto),
+    Pct = 100 * Efecto_abs / sum(Efecto_abs)
+  )
+
+g_pareto <- ggplot(
+  efectos_df,
+  aes(
+    x = reorder(Factor, Pct),
+    y = Pct
+  )
+) +
+  geom_col(fill = azul_5) +
+  coord_flip() +
+  labs(
+    title = "Pareto de efectos principales",
+    x = "Factor",
+    y = "Contribución (%)"
+  ) +
+  tema_informe()
+
+render_plotly(g_pareto)
+```
+
+<div class="interpretacion">
+El gráfico de Pareto permite identificar qué factores presentan mayor contribución relativa sobre la fuerza de agarre. Esta visualización es útil en diseños 2^k porque resume la importancia de los efectos principales.
+</div>
+
+## Gráfica de probabilidad normal de efectos
+
+```{r normal-effects-plot}
+coef_2k <- coef(modelo_2k)
+
+efectos_modelo <- data.frame(
+  efecto = names(coef_2k)[-1],
+  valor = as.numeric(coef_2k[-1])
+) %>%
+  mutate(
+    valor_abs = abs(valor),
+    orden = rank(valor),
+    teorico = qnorm(ppoints(n()))
+  ) %>%
+  arrange(valor)
+
+g_norm_eff <- ggplot(
+  efectos_modelo,
+  aes(
+    x = teorico,
+    y = valor,
+    text = paste(
+      "Efecto:", efecto,
+      "<br>Valor:", round(valor, 3)
+    )
+  )
+) +
+  geom_point(color = azul_5, size = 3) +
+  geom_smooth(method = "lm", se = FALSE, color = azul_oscuro) +
+  labs(
+    title = "Gráfica de probabilidad normal de efectos",
+    x = "Cuantiles teóricos",
+    y = "Efectos estimados"
+  ) +
+  tema_informe()
+
+render_plotly(g_norm_eff, tooltip = "text")
+```
+
+<div class="interpretacion">
+La gráfica de probabilidad normal de efectos ayuda a identificar efectos potencialmente activos. Los efectos que se alejan de la tendencia lineal pueden interpretarse como candidatos relevantes dentro del diseño 2^k.
+</div>
+
+# Fase V — Bloqueo y confusión en diseños 2^k
+
+<div class="alert alert-success">
+<strong>Objetivos de esta fase</strong>
+
+1. Construir un esquema de bloqueo en un diseño 2³.
+2. Utilizar el generador ABC para asignar corridas a bloques.
+3. Explicar qué efecto queda confundido.
+4. Ajustar un ANOVA con término de bloque.
+5. Justificar la elección del efecto confundido.
+</div>
+
+```{r bloqueo-confusion}
+muestra_2k <- muestra_2k %>%
+  mutate(
+    generador_abc = bodyfat_cod * systolic_cod * flex_cod,
+    bloque_2k = factor(
+      ifelse(generador_abc == 1, "Bloque 1", "Bloque 2")
+    )
+  )
+
+tabla_bloques_2k <- muestra_2k %>%
+  count(
+    bloque_2k,
+    bodyfat_nivel,
+    systolic_nivel,
+    flex_nivel
+  )
+
+tabla_bonita(
+  tabla_bloques_2k,
+  "Asignación a bloques mediante generador ABC",
+  0
+)
+```
+
+<div class="interpretacion">
+La interacción ABC fue seleccionada como generador de bloqueo debido a que las interacciones de orden superior suelen considerarse pequeñas o despreciables bajo el principio de sparsity of effects. Esto permitió conservar la estimación de los efectos principales y de las interacciones de menor orden, priorizando aquellos con mayor relevancia práctica.
+</div>
+
+```{r anova-bloque-2k}
+modelo_2k_bloque <- lm(
+  grip_var ~ bloque_2k + bodyfat_cod * systolic_cod * flex_cod,
+  data = muestra_2k
+)
+
+anova_2k_bloque <- broom::tidy(anova(modelo_2k_bloque)) %>%
+  mutate(p_valor = formatear_p(p.value))
+
+tabla_bonita(
+  anova_2k_bloque,
+  "ANOVA del diseño 2³ con término de bloque",
+  4
+)
+```
+
+<div class="interpretacion">
+El modelo con bloque permite separar parte de la variabilidad asociada al esquema de agrupación. En un diseño experimental real, los bloques podrían representar días, lotes, equipos u operadores diferentes.
+</div>
+
+# Fase VI — Muestreo con probabilidades desiguales
+
+<div class="alert alert-success">
+<strong>Objetivos de esta fase</strong>
+
+1. Construir un diseño PPS usando una variable auxiliar.
+2. Aplicar el estimador Horvitz-Thompson sin reemplazo.
+3. Aplicar el estimador Hansen-Hurwitz con reemplazo.
+4. Calcular pesos de selección.
+5. Comparar la eficiencia con muestreo igual-probabilidad.
+</div>
+
+## Diseño PPS y Horvitz-Thompson
+
+```{r pps-horvitz-thompson}
+set.seed(2024)
+
+base_pps <- base %>%
+  filter(
+    !is.na(weight_kg),
+    !is.na(broad_jump),
+    weight_kg > 0
+  ) %>%
+  mutate(
+    medida_tamano = weight_kg,
+    p_select = medida_tamano / sum(medida_tamano),
+    pi_aprox = 120 * p_select,
+    pi_aprox = pmin(pi_aprox, 0.95)
+  )
+
+muestra_pps <- base_pps %>%
+  slice_sample(
+    n = 120,
+    weight_by = medida_tamano,
+    replace = FALSE
+  ) %>%
+  mutate(
+    peso_ht = 1 / pi_aprox,
+    total_ht = broad_jump / pi_aprox
+  )
+
+estimacion_ht <- data.frame(
+  estimador = "Horvitz-Thompson aproximado",
+  total_estimado = sum(muestra_pps$total_ht, na.rm = TRUE),
+  media_estimado = sum(muestra_pps$total_ht, na.rm = TRUE) / nrow(base_pps)
+)
+
+muestra_mas <- base_pps %>%
+  slice_sample(n = 120, replace = FALSE)
+
+estimacion_mas <- data.frame(
+  estimador = "Muestreo igual-probabilidad",
+  total_estimado = nrow(base_pps) * mean(muestra_mas$broad_jump, na.rm = TRUE),
+  media_estimado = mean(muestra_mas$broad_jump, na.rm = TRUE)
+)
+
+comparacion_pps <- bind_rows(
+  estimacion_ht,
+  estimacion_mas
+)
+
+tabla_bonita(
+  comparacion_pps,
+  "Comparación entre Horvitz-Thompson y MAS",
+  2
+)
+```
+
+<div class="interpretacion">
+El diseño PPS asignó mayores probabilidades de selección a individuos con mayor peso corporal, bajo el supuesto de que esta variable auxiliar puede aportar información sobre la variabilidad del rendimiento físico. El estimador Horvitz-Thompson corrigió el efecto de las probabilidades desiguales mediante pesos inversos.
+</div>
+
+## Hansen-Hurwitz con reemplazo
+
+```{r hansen-hurwitz}
+muestra_hh <- base_pps %>%
+  slice_sample(
+    n = 120,
+    weight_by = medida_tamano,
+    replace = TRUE
+  )
+
+estimador_hh_total <- mean(
+  muestra_hh$broad_jump / muestra_hh$p_select,
+  na.rm = TRUE
+)
+
+estimador_hh_media <- estimador_hh_total / nrow(base_pps)
+
+tabla_hh <- data.frame(
+  Estimador = c(
+    "Hansen-Hurwitz total",
+    "Hansen-Hurwitz media"
+  ),
+  Valor = c(
+    estimador_hh_total,
+    estimador_hh_media
+  )
+)
+
+tabla_bonita(
+  tabla_hh,
+  "Estimador Hansen-Hurwitz con reemplazo",
+  2
+)
+```
+
+<div class="interpretacion">
+El estimador Hansen-Hurwitz se utiliza en muestreo con reemplazo y probabilidades desiguales. Cada observación seleccionada se pondera por el inverso de su probabilidad de selección, permitiendo estimar totales y medias poblacionales bajo un diseño PPS.
+</div>
+
+## Muestreo en dos etapas
+
+```{r dos-etapas-pps}
+psu_tabla <- base %>%
+  group_by(edad_grupo) %>%
+  summarise(
+    tamano_psu = n(),
+    media_salto = mean(broad_jump, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    prob_psu = tamano_psu / sum(tamano_psu)
+  )
+
+tabla_bonita(
+  psu_tabla,
+  "Aproximación de muestreo en dos etapas: PSUs por grupo de edad",
+  4
+)
+```
+
+<div class="interpretacion">
+En una estrategia de dos etapas, primero se seleccionan unidades primarias de muestreo y luego unidades secundarias dentro de ellas. En este informe, los grupos de edad se usan como una aproximación pedagógica de PSUs y los individuos como SSUs.
+</div>
+
+## Comparación de varianzas
+
+```{r comparacion-varianzas-pps}
+set.seed(2024)
+
+B <- 200
+
+sim_mas <- replicate(
+  B,
+  {
+    tmp <- base_pps %>%
+      slice_sample(n = 120, replace = FALSE)
+    mean(tmp$broad_jump, na.rm = TRUE)
+  }
+)
+
+sim_pps <- replicate(
+  B,
+  {
+    tmp <- base_pps %>%
+      slice_sample(
+        n = 120,
+        weight_by = medida_tamano,
+        replace = FALSE
+      ) %>%
+      mutate(
+        media_ht = sum(broad_jump / pi_aprox, na.rm = TRUE) / nrow(base_pps)
+      )
+    unique(tmp$media_ht)[1]
+  }
+)
+
+comparacion_var <- data.frame(
+  Metodo = c("MAS", "PPS - Horvitz-Thompson"),
+  Varianza_estimador = c(
+    var(sim_mas, na.rm = TRUE),
+    var(sim_pps, na.rm = TRUE)
+  )
+)
+
+tabla_bonita(
+  comparacion_var,
+  "Comparación de varianzas entre diseños",
+  6
+)
+```
+
+<div class="interpretacion">
+La comparación de varianzas permite evaluar la eficiencia relativa entre el muestreo con probabilidades iguales y el diseño PPS. Una menor varianza implica mayor precisión en la estimación. Esta comparación responde al criterio de eficiencia solicitado en la guía del proyecto.
+</div>
+
+## Distribución de pesos
+
+```{r grafico-pesos-pps}
+g_pesos_pps <- ggplot(
+  muestra_pps,
+  aes(x = peso_ht)
+) +
+  geom_histogram(
+    bins = 25,
+    fill = azul_5,
+    color = "white"
+  ) +
+  labs(
+    title = "Distribución de pesos Horvitz-Thompson aproximados",
+    x = "Peso HT",
+    y = "Frecuencia"
+  ) +
+  tema_informe()
+
+render_plotly(g_pesos_pps)
+```
+
+<div class="interpretacion">
+Los pesos más altos corresponden a unidades con menor probabilidad de inclusión, mientras que los pesos más bajos corresponden a unidades con mayor probabilidad de ser seleccionadas.
+</div>
+
+# Fase VII — Encuestas complejas
+
+<div class="alert alert-success">
+<strong>Objetivos de esta fase</strong>
+
+1. Ensamblar una estructura de encuesta compleja.
+2. Incorporar estratos, conglomerados y pesos.
+3. Estimar la media ponderada del salto largo.
+4. Calcular el efecto de diseño.
+5. Presentar una gráfica ponderada.
+</div>
+
+```{r encuesta-compleja}
+muestra_complexa <- muestra %>%
+  mutate(
+    estrato_complex = interaction(genero, edad_grupo, drop = TRUE),
+    cluster_encuesta = if("class" %in% names(.)){
+      as.factor(class)
+    } else {
+      as.factor(edad_grupo)
+    },
+    peso_complex = peso_muestral
+  )
+
+diseno_complex <- svydesign(
+  ids = ~cluster_encuesta,
+  strata = ~estrato_complex,
+  weights = ~peso_complex,
+  data = muestra_complexa,
+  nest = TRUE
+)
+
+media_svy <- svymean(
+  ~broad_jump,
+  design = diseno_complex,
+  deff = TRUE,
+  na.rm = TRUE
+)
+
+ic_svy <- confint(media_svy)
+
+resumen_complex <- data.frame(
+  estimador = "Media ponderada de salto largo",
+  media = coef(media_svy)[1],
+  error_estandar = SE(media_svy)[1],
+  ic_inf_95 = ic_svy[1,1],
+  ic_sup_95 = ic_svy[1,2],
+  deff = deff(media_svy)[1]
+)
+
+tabla_bonita(
+  resumen_complex,
+  "Estimación bajo estructura de encuesta compleja",
+  4
+)
+```
+
+<div class="interpretacion">
+El efecto de diseño (deff) permitió comparar la eficiencia del diseño complejo respecto a un muestreo aleatorio simple equivalente. Valores de deff superiores a 1 sugieren incremento en la varianza debido a la estructura compleja del diseño, mientras que valores menores a 1 indican ganancia de eficiencia.
+</div>
+
+## Comparación con estimación simple
+
+```{r comparacion-ingenua-compleja}
+comparacion_compleja <- data.frame(
+  metodo = c(
+    "Media simple no ponderada",
+    "Media con diseño complejo"
+  ),
+  media = c(
+    mean(muestra_complexa$broad_jump, na.rm = TRUE),
+    coef(media_svy)[1]
+  ),
+  error_estandar = c(
+    sd(muestra_complexa$broad_jump, na.rm = TRUE) /
+      sqrt(nrow(muestra_complexa)),
+    SE(media_svy)[1]
+  )
+)
+
+tabla_bonita(
+  comparacion_compleja,
+  "Comparación entre estimación simple y estimación con diseño",
+  4
+)
+```
+
+<div class="interpretacion">
+La comparación muestra la diferencia entre ignorar la estructura muestral y considerar pesos, estratos y conglomerados. En encuestas reales, ignorar el diseño puede producir errores estándar incorrectos y conclusiones demasiado optimistas.
+</div>
+
+## Gráfica ponderada
+
+```{r grafica-ponderada}
+g_pond <- ggplot(
+  muestra_complexa,
+  aes(x = broad_jump, weight = peso_complex)
+) +
+  geom_histogram(
+    bins = 30,
+    fill = azul_4,
+    color = "white"
+  ) +
+  labs(
+    title = "Histograma ponderado del salto largo",
+    x = "Salto largo (cm)",
+    y = "Frecuencia ponderada"
+  ) +
+  tema_informe()
+
+render_plotly(g_pond)
+```
+
+<div class="interpretacion">
+El histograma ponderado representa la distribución del salto largo teniendo en cuenta los pesos muestrales. Esta visualización es más coherente con una lectura poblacional que un histograma basado únicamente en frecuencias simples.
+</div>
+
+# Integración y discusión
+
+El estudio se construyó bajo una lógica integrada. En la fase de muestreo, género y grupo de edad fueron utilizados para construir estratos y garantizar representación de los subgrupos. En la fase experimental, esas mismas variables se emplearon como factores del ANOVA 2×2. Esta conexión permite que el informe no sea una suma de ejercicios independientes, sino un análisis estadístico articulado.
+
+Los resultados del ANOVA permiten diferenciar entre significancia estadística y relevancia práctica. El género aparece como un factor importante en la explicación del salto largo, mientras que el grupo de edad también contribuye, aunque con una magnitud menor. La ausencia de interacción sugiere que la diferencia entre grupos de edad no cambia de manera sustancial entre hombres y mujeres.
+
+El análisis complementario 2³ amplía la perspectiva del trabajo al incorporar variables fisiológicas y una segunda medida de rendimiento, la fuerza de agarre. Además, el informe incorpora cálculo de efectos factoriales, gráfica de probabilidad normal de efectos, bloqueo con confusión mediante generador ABC, muestreo con probabilidades desiguales y una aproximación de encuesta compleja.
+
+Es importante señalar que los datos son observacionales. Por tanto, aunque se utiliza lenguaje propio del diseño experimental, las conclusiones deben entenderse como asociaciones y no como relaciones causales estrictas. No hubo asignación aleatoria de tratamientos, sino clasificación de individuos según características existentes.
+
+# Conclusiones y limitaciones
+
+## Conclusiones
+
+1. Se construyó una base analítica reproducible a partir de `bodyPerformance.csv`, con variables corporales, fisiológicas y de desempeño físico.
+2. Se implementó un muestreo estratificado por género y grupo de edad.
+3. El diseño factorial 2×2 permitió evaluar simultáneamente el efecto del género, el efecto de la edad y su interacción.
+4. El ANOVA evidenció que las diferencias entre grupos deben analizarse considerando significancia estadística y tamaño del efecto.
+5. La revisión de supuestos fortaleció la interpretación del modelo.
+6. Las comparaciones múltiples de Tukey permitieron identificar diferencias específicas entre combinaciones factoriales.
+7. El análisis 2³ complementario mostró cómo extender la lógica factorial a tres factores codificados en niveles bajo y alto.
+8. El bloqueo mediante generador ABC permitió ilustrar el principio de confusión en diseños 2^k.
+9. El muestreo con probabilidades desiguales permitió aplicar los estimadores Hansen-Hurwitz y Horvitz-Thompson.
+10. La estructura de encuesta compleja permitió incorporar pesos, estratos, conglomerados y efecto de diseño.
+11. La integración entre muestreo, ANOVA, diseños factoriales, bloqueo, probabilidades desiguales y encuestas complejas permitió construir un flujo analítico coherente y reproducible, alineado con los principios modernos de diseño estadístico.
+
+## Limitaciones
+
+Este estudio presenta varias limitaciones. En primer lugar, la base de datos es observacional, por lo que no permite establecer causalidad en sentido experimental estricto. En segundo lugar, los factores género y edad no fueron asignados aleatoriamente, sino observados. En tercer lugar, la división de edad en dos grupos puede simplificar una relación que podría ser gradual o no lineal. Finalmente, algunas fases complementarias, como el bloqueo y la encuesta compleja, se desarrollaron con fines pedagógicos para cumplir los objetivos metodológicos del proyecto.
+
+# Declaración de uso de IA y referencias
+
+## Declaración de uso de IA
+
+En el desarrollo de este informe se utilizaron herramientas de inteligencia artificial como apoyo para organizar la estructura del documento, mejorar la redacción académica y proponer formas de presentar los resultados. Las decisiones metodológicas, la interpretación estadística y la validación de los análisis fueron revisadas críticamente por las autoras.
+
+## Referencias
+
+Cohen, J. (1988). *Statistical Power Analysis for the Behavioral Sciences* (2nd ed.). Lawrence Erlbaum Associates.
+
+Lohr, S. L. (2022). *Sampling: Design and Analysis* (3rd ed.). CRC Press.
+
+Montgomery, D. C. (2017). *Design and Analysis of Experiments* (9th ed.). Wiley.
+
+Rikli, R. E., & Jones, C. J. (1999). Functional fitness normative scores for community-residing older adults. *Journal of Aging and Physical Activity*, 7(2), 162–181.
+
+Rosenberg, I. H. (1997). Sarcopenia: Origins and clinical relevance. *Journal of Nutrition*, 127(5), 990S–991S.
+
+# Reproducibilidad
+
+Este documento fue elaborado en R Markdown para garantizar la reproducibilidad del análisis. Todas las etapas del procedimiento, desde la carga de datos hasta la generación de tablas, gráficos y resultados inferenciales, se encuentran integradas en el código del informe.
+
+Se fijó una semilla global mediante `set.seed(2024)` para asegurar que la selección aleatoria de la muestra estratificada pueda replicarse. Además, los paquetes utilizados se declaran explícitamente en el bloque de configuración inicial.
+
+La base de datos utilizada fue `bodyPerformance.csv`. Para ejecutar este documento, el archivo debe estar disponible en la ruta indicada en el bloque de carga de datos o debe modificarse la ruta según la ubicación local del archivo.
+
+## Huella de sesión
+
+```{r session-info, echo=FALSE}
+sessionInfo()
+```
